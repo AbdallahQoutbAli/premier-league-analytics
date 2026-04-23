@@ -1,0 +1,38 @@
+services:
+
+  api:
+    build: .
+    container_name: pl-api
+    command: uvicorn api:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - ./src:/app/src
+
+  dashboard:
+    build: .
+    container_name: pl-dashboard
+    command: python dashboard.py
+    ports:
+      - "8050:8050"
+    env_file: .env
+    environment:
+      - API_BASE_URL=http://api:8000
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      - api
+
+  # Dagster orchestration UI → http://localhost:3000
+  dagster:
+    build: .
+    container_name: pl-dagster
+    command: dagster dev -f dagster_pipeline.py --host 0.0.0.0 --port 3000
+    ports:
+      - "3000:3000"
+    env_file: .env
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      - api
